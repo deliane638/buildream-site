@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Mobile | BUILDREAM SARL</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Charte officielle du Cahier des Charges (Bleu marine & Orange) */
+        :root { --navy: #041A4A; --orange: #E57200; --green: #16A34A; --red: #DC2626; --bg: #F1F5F9; }
+
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); padding-bottom: 85px; color: #1E293B; }
+        
+        header { background: var(--navy); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.1rem; margin: 0; }
+        .admin-email { font-size: 0.75rem; opacity: 0.85; display: block; }
+        .btn-logout { background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+
+        .container { padding: 14px; max-width: 800px; margin: auto; }
+        .tab-section { display: none; }
+        .tab-section.active { display: block; }
+        .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+        .bg-red { background: #FEE2E2; color: var(--red); }
+        .bg-green { background: #DCFCE7; color: var(--green); }
+        .bg-orange { background: #FFEDD5; color: var(--orange); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 8px; border: none; font-weight: 700; font-size: 0.95rem; cursor: pointer; width: 100%; margin-top: 8px; text-decoration: none; }
+        .btn-orange { background: var(--orange); color: #fff; }
+        .btn-navy { background: var(--navy); color: #fff; }
+        .btn-green { background: var(--green); color: #fff; }
+        .btn-outline { background: #fff; border: 1.5px solid var(--navy); color: var(--navy); }
+        .btn-row { display: flex; gap: 8px; }
+
+        label { display: block; font-weight: 600; font-size: 0.85rem; margin: 10px 0 4px; color: var(--navy); }
+        input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 1rem; }
+        .tx-box { background: #FEF3C7; border: 1.5px dashed #D97706; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 1.1rem; font-weight: 700; text-align: center; margin: 8px 0; color: #92400E; }
+
+        nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #CBD5E1; display: flex; z-index: 100; height: 68px; }
+        nav.bottom-nav button { flex: 1; background: none; border: none; font-size: 0.75rem; font-weight: 700; color: #64748B; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+        nav.bottom-nav button.active { color: var(--orange); border-top: 3px solid var(--orange); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+         <a href="index.html" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff;">
+            <img src="logo.png" alt="Logo BUILDREAM SARL" style="height:46px; width:46px; border-radius:50%; object-fit:cover; background:#fff;">
+            <span style="font-weight:800; font-size:1.15rem; letter-spacing:0.5px;">BUILDREAM <span style="color:#E57200;">SARL</span></span>
+        </a>
+        <h1>BUILDREAM ADMIN</h1>
+        <span id="userEmail" class="admin-email">Chargement...</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+</header>
+
+<div class="container">
+
+    <!-- ONGLET 1 : COMMANDES & VALIDATION MOMO -->
+    <section id="tab-orders" class="tab-section active">
+        <div class="btn-row" style="margin-bottom: 12px;">
+            <button class="btn btn-navy" onclick="loadOrders()">🔄 Actualiser</button>
+            <button class="btn btn-outline" onclick="exportOrdersExcel()">📥 Export Excel</button>
+        </div>
+        <div id="ordersList"><p>Chargement des commandes...</p></div>
+    </section>
+
+    <!-- ONGLET 2 : PRODUITS, STOCKS & IMPORT EXCEL -->
+    <section id="tab-products" class="tab-section">
+        <div class="card">
+            <h3 style="margin-top:0; color:var(--navy);">⚡ Import / Export Prix Excel</h3>
+            <p style="font-size:0.85rem; color:#475569;">Colonnes requises : <b>name, category, unit, price_fcfa, stock_status</b></p>
+            <div class="btn-row">
+                <button class="btn btn-outline" onclick="exportProductsExcel()">📤 Exporter Excel</button>
+                <label class="btn btn-navy" style="margin-top:8px; text-align:center;">
+                    📥 Importer Excel
+                    <input type="file" id="excelInput" accept=".xlsx, .xls" style="display:none;" onchange="importProductsExcel(event)">
+                </label>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0; color:var(--navy);">➕ Ajouter / Modifier un Produit</h3>
+            <form id="productForm">
+                <input type="hidden" id="prodId">
+                <label>Nom du matériau</label>
+                <input type="text" id="prodName" required placeholder="Ex: Ciment CPJ 42.5">
+                
+                <label>Catégorie</label>
+                <select id="prodCat">
+                    <option value="Ciment">Ciment</option>
+                    <option value="Fer">Fer</option>
+                    <option value="Parpaings">Parpaings</option>
+                    <option value="Agrégats">Agrégats</option>
+                    <option value="Outillage">Outillage</option>
+                    <option value="Matériel de chantier">Matériel de chantier</option>
+                    <option value="Packs Chantier">Packs Chantier</option>
+                </select>
+
+                <div class="btn-row">
+                    <div style="flex:1">
+                        <label>Unité</label>
+                        <input type="text" id="prodUnit" required placeholder="sac 50kg">
+                    </div>
+                    <div style="flex:1">
+                        <label>Prix (FCFA)</label>
+                        <input type="number" id="prodPrice" required placeholder="5500">
+                    </div>
+                </div>
+
+                <label>Statut du stock</label>
+                <select id="prodStock">
+                    <option value="en_stock">En stock</option>
+                    <option value="sur_commande_24h">Sur commande 24h</option>
+                    <option value="rupture">Rupture</option>
+                </select>
+
+                <label>Photo réelle (Compression auto WebP)</label>
+                <input type="file" id="prodImage" accept="image/*">
+
+                <button type="submit" class="btn btn-orange" id="btnSaveProd">Enregistrer le produit</button>
+                <button type="button" class="btn btn-outline" onclick="resetProductForm()">Annuler / Nouveau</button>
+            </form>
+        </div>
+
+        <div id="productsList"></div>
+    </section>
+
+    <!-- ONGLET 3 : CALCULATEUR & ZONES LIVRAISON -->
+    <section id="tab-settings" class="tab-section">
+        <div class="card">
+            <h3 style="margin-top:0; color:var(--navy);">🧮 Coefficients Calculateur Mur (par m²)</h3>
+            <form id="calcForm">
+                <label>Parpaings 15 creux / m²</label>
+                <input type="number" step="0.1" id="c_p15c" required>
+                <label>Sacs de ciment / m²</label>
+                <input type="number" step="0.01" id="c_cem" required>
+                <label>Barres de fer / m²</label>
+                <input type="number" step="0.01" id="c_iron" required>
+                <label>Sable (m³) / m²</label>
+                <input type="number" step="0.001" id="c_sand" required>
+                <label>Gravier (m³) / m²</label>
+                <input type="number" step="0.001" id="c_grav" required>
+                <label>Marge de perte (%)</label>
+                <input type="number" id="c_loss" required>
+                <button type="submit" class="btn btn-orange">Mettre à jour les coefficients</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0; color:var(--navy);">🚚 Tarifs Livraison Garoua</h3>
+            <div id="zonesList"></div>
+        </div>
+    </section>
+
+    <!-- ONGLET 4 : DEVIS B2B -->
+    <section id="tab-quotes" class="tab-section">
+        <button class="btn btn-outline" style="margin-bottom:12px;" onclick="exportQuotesExcel()">📥 Exporter les devis (Excel)</button>
+        <div id="quotesList"><p>Chargement des demandes de devis...</p></div>
+    </section>
+
+</div>
+
+<!-- BARRE DE NAVIGATION BASSE -->
+<nav class="bottom-nav">
+    <button class="active" onclick="switchTab('orders', this)">📦<span>Commandes</span></button>
+    <button onclick="switchTab('products', this)">🧱<span>Boutique</span></button>
+    <button onclick="switchTab('settings', this)">⚙️<span>Réglages</span></button>
+    <button onclick="switchTab('quotes', this)">📋<span>Devis B2B</span></button>
+</nav>
+
+<script src="config.js"></script>
+<script>
+    let allOrders = [];
+    let allProducts = [];
+    let allQuotes = [];
+
+    async function checkAuth() {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (!session) {
+            window.location.href = 'auth.html';
+            return;
+        }
+        document.getElementById('userEmail').textContent = session.user.email;
+        loadOrders();
+        loadProducts();
+        loadSettings();
+        loadQuotes();
+    }
+
+    async function logout() {
+        await supabaseClient.auth.signOut();
+        window.location.href = 'auth.html';
+    }
+
+    function switchTab(tabName, btn) {
+        document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav.bottom-nav button').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    async function loadOrders() {
+        const { data, error } = await supabaseClient
+            .from('orders')
+            .select('*, delivery_zones(zone_name)')
+            .order('created_at', { ascending: false });
+
+        if (error) return alert('Erreur chargement commandes : ' + error.message);
+        allOrders = data || [];
+        const container = document.getElementById('ordersList');
+        if (allOrders.length === 0) {
+            container.innerHTML = '<div class="card"><p>Aucune commande pour le moment.</p></div>';
+            return;
+        }
+
+        container.innerHTML = allOrders.map((o, idx) => {
+            const isPending = o.payment_status === 'a_verifier';
+            const itemsHtml = (o.items || []).map(i => `<li>${i.qty}x ${i.name} (${formatFCFA(i.price_fcfa * i.qty)})</li>`).join('');
+            return `
+            <div class="card">
+                <div class="card-header">
+                    <strong>${o.order_number}</strong>
+                    <span class="badge ${isPending ? 'bg-red' : 'bg-green'}">${o.payment_status.replace('_', ' ')}</span>
+                </div>
+                <p style="margin:4px 0;"><b>Client :</b> ${o.customer_name} (<a href="tel:${o.customer_phone}">${o.customer_phone}</a>)</p>
+                <p style="margin:4px 0;"><b>Zone :</b> ${o.delivery_zones?.zone_name || 'N/A'} - ${o.delivery_address || ''}</p>
+                <p style="margin:4px 0;"><b>Paiement :</b> ${o.payment_method.toUpperCase()} | <b>Total : ${formatFCFA(o.total_fcfa)}</b></p>
+                ${o.transaction_id ? `<div class="tx-box">ID SMS : ${o.transaction_id}</div>` : ''}
+                <ul style="padding-left:18px; font-size:0.9rem; margin:8px 0;">${itemsHtml}</ul>
+                ${isPending ? `<button class="btn btn-green" onclick="validatePayment('${o.id}')">✅ Valider le paiement</button>` : ''}
+                <label>Avancement livraison :</label>
+                <select onchange="updateOrderStatus('${o.id}', this.value)">
+                    <option value="recue" ${o.order_status==='recue'?'selected':''}>Reçue</option>
+                    <option value="confirmee" ${o.order_status==='confirmee'?'selected':''}>Confirmée</option>
+                    <option value="en_preparation" ${o.order_status==='en_preparation'?'selected':''}>En préparation</option>
+                    <option value="en_livraison" ${o.order_status==='en_livraison'?'selected':''}>En livraison</option>
+                    <option value="livree" ${o.order_status==='livree'?'selected':''}>Livrée</option>
+                </select>
+                <button class="btn btn-outline" onclick="generateReceiptPDF(${idx})">📄 Télécharger Reçu PDF</button>
+            </div>`;
+        }).join('');
+    }
+
+    async function validatePayment(orderId) {
+        if (!confirm('Confirmer la réception de l’argent ?')) return;
+        await supabaseClient.from('orders').update({ payment_status: 'paye', order_status: 'confirmee' }).eq('id', orderId);
+        loadOrders();
+    }
+
+    async function updateOrderStatus(orderId, status) {
+        await supabaseClient.from('orders').update({ order_status: status }).eq('id', orderId);
+        loadOrders();
+    }
+
+    function generateReceiptPDF(idx) {
+        const order = allOrders[idx];
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(18);
+        doc.text('BUILDREAM SARL - RECU DE COMMANDE', 15, 20);
+        doc.setFontSize(11);
+        doc.text(`Commande : ${order.order_number}`, 15, 32);
+        doc.text(`Date : ${new Date(order.created_at).toLocaleDateString('fr-FR')}`, 15, 39);
+        doc.text(`Client : ${order.customer_name} - Tel : ${order.customer_phone}`, 15, 46);
+        doc.text(`Mode paiement : ${order.payment_method.toUpperCase()} (${order.payment_status})`, 15, 53);
+        if (order.transaction_id) doc.text(`Ref Transaction : ${order.transaction_id}`, 15, 60);
+
+        let y = 75;
+        doc.text('Articles :', 15, y);
+        (order.items || []).forEach(item => {
+            y += 8;
+            doc.text(`- ${item.qty} x ${item.name} : ${item.price_fcfa * item.qty} FCFA`, 18, y);
+        });
+        y += 12;
+        doc.setFontSize(13);
+        doc.text(`TOTAL PAYE : ${order.total_fcfa} FCFA`, 15, y);
+        doc.save(`Recu_${order.order_number}.pdf`);
+    }
+
+    async function compressToWebP(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    const scale = MAX_WIDTH / img.width;
+                    canvas.width = img.width > MAX_WIDTH ? MAX_WIDTH : img.width;
+                    canvas.height = img.width > MAX_WIDTH ? img.height * scale : img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.8);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSaveProd');
+        btn.disabled = true;
+        btn.textContent = 'Enregistrement...';
+
+        const id = document.getElementById('prodId').value;
+        const payload = {
+            name: document.getElementById('prodName').value.trim(),
+            category: document.getElementById('prodCat').value,
+            unit: document.getElementById('prodUnit').value.trim(),
+            price_fcfa: parseInt(document.getElementById('prodPrice').value),
+            stock_status: document.getElementById('prodStock').value
+        };
+
+        const imageFile = document.getElementById('prodImage').files[0];
+        if (imageFile) {
+            const webpBlob = await compressToWebP(imageFile);
+            const fileName = `prod_${Date.now()}.webp`;
+            const { error: upErr } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(fileName, webpBlob, { contentType: 'image/webp' });
+            if (!upErr) {
+                const { data: pubUrl } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(fileName);
+                payload.image_url = pubUrl.publicUrl;
+            } else {
+                alert('Erreur upload image : ' + upErr.message);
+            }
+        }
+
+        if (id) {
+            await supabaseClient.from('products').update(payload).eq('id', id);
+        } else {
+            await supabaseClient.from('products').insert([payload]);
+        }
+
+        resetProductForm();
+        btn.disabled = false;
+        btn.textContent = 'Enregistrer le produit';
+        loadProducts();
+    });
+
+    function resetProductForm() {
+        document.getElementById('productForm').reset();
+        document.getElementById('prodId').value = '';
+    }
+
+    function editProduct(idx) {
+        const p = allProducts[idx];
+        document.getElementById('prodId').value = p.id;
+        document.getElementById('prodName').value = p.name;
+        document.getElementById('prodCat').value = p.category;
+        document.getElementById('prodUnit').value = p.unit;
+        document.getElementById('prodPrice').value = p.price_fcfa;
+        document.getElementById('prodStock').value = p.stock_status;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadProducts() {
+        const { data } = await supabaseClient.from('products').select('*').order('category');
+        allProducts = data || [];
+        document.getElementById('productsList').innerHTML = allProducts.map((p, idx) => `
+            <div class="card">
+                <div class="card-header">
+                    <strong>${p.name}</strong>
+                    <span class="badge ${p.stock_status==='en_stock'?'bg-green':(p.stock_status==='rupture'?'bg-red':'bg-orange')}">${p.stock_status}</span>
+                </div>
+                ${p.image_url ? `<img src="${p.image_url}" style="width:100%; height:140px; object-fit:cover; border-radius:6px; margin-bottom:8px;">` : ''}
+                <p style="margin:4px 0;">${p.category} • <b>${formatFCFA(p.price_fcfa)}</b> / ${p.unit}</p>
+                <div class="btn-row">
+                    <button class="btn btn-outline" onclick="editProduct(${idx})">✏️ Modifier</button>
+                    <button class="btn btn-outline" style="border-color:var(--red); color:var(--red);" onclick="deleteProduct('${p.id}')">🗑️ Supprimer</button>
+                </div>
+            </div>`).join('');
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Supprimer ce produit ?')) return;
+        await supabaseClient.from('products').delete().eq('id', id);
+        loadProducts();
+    }
+
+    function exportProductsExcel() {
+        const rows = allProducts.map(p => ({ id: p.id, name: p.name, category: p.category, unit: p.unit, price_fcfa: p.price_fcfa, stock_status: p.stock_status }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Catalogue");
+        XLSX.writeFile(wb, "Catalogue_BUILDREAM.xlsx");
+    }
+
+    function importProductsExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            const wb = XLSX.read(e.target.result, { type: 'binary' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            for (const row of rows) {
+                if (!row.name || !row.price_fcfa) continue;
+                const item = {
+                    name: String(row.name).trim(),
+                    category: row.category || 'Ciment',
+                    unit: row.unit || 'unité',
+                    price_fcfa: parseInt(row.price_fcfa),
+                    stock_status: ['en_stock', 'sur_commande_24h', 'rupture'].includes(row.stock_status) ? row.stock_status : 'en_stock'
+                };
+                if (row.id) {
+                    await supabaseClient.from('products').update(item).eq('id', row.id);
+                } else {
+                    await supabaseClient.from('products').insert([item]);
+                }
+            }
+            alert('Import Excel terminé avec succès !');
+            loadProducts();
+        };
+        reader.readAsBinaryString(file);
+    }
+
+    function exportOrdersExcel() {
+        const ws = XLSX.utils.json_to_sheet(allOrders);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Commandes");
+        XLSX.writeFile(wb, "Commandes_BUILDREAM.xlsx");
+    }
+
+    async function loadSettings() {
+        const { data: calc } = await supabaseClient.from('calculator_settings').select('*').eq('id', 1).single();
+        if (calc) {
+            document.getElementById('c_p15c').value = calc.parpaings_15_creux_per_m2;
+            document.getElementById('c_cem').value = calc.cement_bags_per_m2;
+            document.getElementById('c_iron').value = calc.iron_bars_per_m2;
+            document.getElementById('c_sand').value = calc.sand_m3_per_m2;
+            document.getElementById('c_grav').value = calc.gravel_m3_per_m2;
+            document.getElementById('c_loss').value = calc.loss_margin_percent;
+        }
+
+        const { data: zones } = await supabaseClient.from('delivery_zones').select('*').order('fee_fcfa');
+        document.getElementById('zonesList').innerHTML = (zones || []).map(z => `
+            <div style="border-bottom:1px solid #E2E8F0; padding:10px 0;">
+                <b>${z.zone_name}</b>
+                <div class="btn-row">
+                    <input type="number" id="fee_${z.id}" value="${z.fee_fcfa}" placeholder="Frais FCFA">
+                    <button class="btn btn-navy" style="margin-top:0; width:auto;" onclick="updateZone('${z.id}')">OK</button>
+                </div>
+            </div>`).join('');
+    }
+
+    document.getElementById('calcForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await supabaseClient.from('calculator_settings').update({
+            parpaings_15_creux_per_m2: parseFloat(document.getElementById('c_p15c').value),
+            cement_bags_per_m2: parseFloat(document.getElementById('c_cem').value),
+            iron_bars_per_m2: parseFloat(document.getElementById('c_iron').value),
+            sand_m3_per_m2: parseFloat(document.getElementById('c_sand').value),
+            gravel_m3_per_m2: parseFloat(document.getElementById('c_grav').value),
+            loss_margin_percent: parseInt(document.getElementById('c_loss').value)
+        }).eq('id', 1);
+        alert('Coefficients mis à jour !');
+    });
+
+    async function updateZone(id) {
+        const fee = parseInt(document.getElementById('fee_' + id).value);
+        await supabaseClient.from('delivery_zones').update({ fee_fcfa: fee }).eq('id', id);
+        alert('Tarif livraison mis à jour !');
+    }
+
+    async function loadQuotes() {
+        const { data } = await supabaseClient.from('quote_requests').select('*').order('created_at', { ascending: false });
+        allQuotes = data || [];
+        const container = document.getElementById('quotesList');
+        if (allQuotes.length === 0) {
+            container.innerHTML = '<div class="card"><p>Aucune demande de devis B2B reçue.</p></div>';
+            return;
+        }
+        container.innerHTML = allQuotes.map(q => `
+            <div class="card">
+                <div class="card-header">
+                    <strong>${q.service_title}</strong>
+                    <span class="badge bg-orange">${q.region}</span>
+                </div>
+                <p style="margin:4px 0;"><b>Client :</b> ${q.full_name} ${q.company ? '('+q.company+')' : ''}</p>
+                <p style="margin:4px 0; font-size:0.9rem;">${q.description}</p>
+                <a class="btn btn-green" target="_blank" href="https://wa.me/${q.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Bonjour ' + q.full_name + ', suite à votre demande de devis BUILDREAM SARL pour ' + q.service_title + '...')}">💬 Répondre sur WhatsApp</a>
+            </div>`).join('');
+    }
+
+    function exportQuotesExcel() {
+        const ws = XLSX.utils.json_to_sheet(allQuotes);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Devis_B2B");
+        XLSX.writeFile(wb, "Devis_B2B_BUILDREAM.xlsx");
+    }
+
+    checkAuth();
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Devis Mur | BUILDREAM SARL</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --navy: #041A4A; --orange: #E57200; --whatsapp: #25D366; --light-blue: #E6EBF5; --bg: #F8FAFC; }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: #1E293B; padding-bottom: 40px; }
+        header { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-weight: 800; font-size: 1.15rem; color: #fff; text-decoration: none; }
+        .brand span { color: var(--orange); }
+        .nav-links { display: flex; gap: 10px; }
+        .nav-links a { color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600; padding: 6px 10px; border-radius: 6px; }
+        .nav-links a.active { background: var(--orange); }
+
+        .container { max-width: 650px; margin: 20px auto; padding: 0 16px; }
+        .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 18px; }
+        h1 { color: var(--navy); font-size: 1.35rem; margin: 0 0 8px; }
+        label { display: block; font-weight: 700; color: var(--navy); margin: 12px 0 6px; font-size: 0.9rem; }
+        input, select { width: 100%; padding: 12px; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 1rem; }
+        .row { display: flex; gap: 12px; }
+        .btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 12px; text-decoration: none; }
+        .btn-orange { background: var(--orange); color: #fff; }
+        .btn-navy { background: var(--navy); color: #fff; }
+        .btn-wa { background: var(--whatsapp); color: #fff; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #E2E8F0; font-size: 0.92rem; }
+        th { background: var(--light-blue); color: var(--navy); }
+        .total-box { background: var(--navy); color: #fff; padding: 16px; border-radius: 8px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .total-box strong { color: var(--orange); font-size: 1.3rem; }
+    </style>
+</head>
+<body>
+
+<header>
+     <a href="index.html" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff;">
+        <img src="logo.png" alt="Logo BUILDREAM SARL" style="height:46px; width:46px; border-radius:50%; object-fit:cover; background:#fff;">
+        <span style="font-weight:800; font-size:1.15rem; letter-spacing:0.5px;">BUILDREAM <span style="color:#E57200;">SARL</span></span>
+    </a>
+    <a href="index.html" class="brand">BUILDREAM <span>SARL</span></a>
+    <div class="nav-links">
+        <a href="index.html">Vitrine</a>
+        <a href="boutique.html">Boutique</a>
+        <a href="calculateur.html" class="active">Calculateur</a>
+        <a href="suivi.html">Suivi</a>
+    </div>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h1>🧮 Calculateur de Devis Mur</h1>
+        <p style="color:#64748B; font-size:0.9rem; margin-top:0;">Estimez instantanément les matériaux nécessaires pour votre mur ou clôture aux tarifs actuels de Garoua.</p>
+
+        <div class="row">
+            <div style="flex:1;">
+                <label>Longueur du mur (m) *</label>
+                <input type="number" id="wallLength" step="0.1" min="1" value="10" required>
+            </div>
+            <div style="flex:1;">
+                <label>Hauteur du mur (m) *</label>
+                <input type="number" id="wallHeight" step="0.1" min="0.5" value="2.5" required>
+            </div>
+        </div>
+
+        <label>Type de parpaing</label>
+        <select id="blockType">
+            <option value="creux15">Parpaing creux 15x20x40 (Standard)</option>
+            <option value="plein15">Parpaing plein 15x20x40 (Soubassement / Porteur)</option>
+        </select>
+
+        <button class="btn btn-navy" onclick="calculateWall()">Calculer les matériaux</button>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+        <h2 style="margin:0 0 6px; color:var(--navy); font-size:1.15rem;">Estimation pour <span id="surfaceDisplay">0</span> m²</h2>
+        <p style="font-size:0.82rem; color:#64748B; margin:0;">Inclut une marge de perte chantier de <span id="lossDisplay">5</span>%.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Matériau</th>
+                    <th>Qté</th>
+                    <th>Coût estimé</th>
+                </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+
+        <div class="total-box">
+            <span>TOTAL ESTIMÉ :</span>
+            <strong id="grandTotal">0 FCFA</strong>
+        </div>
+
+        <button class="btn btn-orange" onclick="addAllToCart()">🛒 Tout ajouter au panier</button>
+        <a class="btn btn-wa" id="waQuoteBtn" target="_blank">💬 Envoyer ce devis sur WhatsApp</a>
+    </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+    const WHATSAPP_NUMBER = '237693778979';
+    let settings = null;
+    let products = [];
+    let calculatedItems = [];
+
+    async function loadData() {
+        const [setRes, prodRes] = await Promise.all([
+            supabaseClient.from('calculator_settings').select('*').eq('id', 1).single(),
+            supabaseClient.from('products').select('*')
+        ]);
+        settings = setRes.data || { parpaings_15_creux_per_m2: 12.5, parpaings_15_plein_per_m2: 12.5, cement_bags_per_m2: 0.35, iron_bars_per_m2: 0.25, sand_m3_per_m2: 0.04, gravel_m3_per_m2: 0.03, loss_margin_percent: 5 };
+        products = prodRes.data || [];
+    }
+
+    function findPrice(keyword, fallbackPrice, fallbackName, unit) {
+        const found = products.find(p => p.name.toLowerCase().includes(keyword.toLowerCase()));
+        return found ? { id: found.id, name: found.name, price: found.price_fcfa, unit: found.unit } : { id: null, name: fallbackName, price: fallbackPrice, unit: unit };
+    }
+
+    function calculateWall() {
+        const L = parseFloat(document.getElementById('wallLength').value);
+        const H = parseFloat(document.getElementById('wallHeight').value);
+        if (!L || !H || L <= 0 || H <= 0) return alert('Veuillez entrer des dimensions valides.');
+
+        const surface = L * H;
+        const margin = 1 + (settings.loss_margin_percent / 100);
+        const isPlein = document.getElementById('blockType').value === 'plein15';
+
+        const pInfo = isPlein
+            ? findPrice('parpaing plein', 550, 'Parpaing plein 15x20x40', 'unité')
+            : findPrice('parpaing creux', 400, 'Parpaing creux 15x20x40', 'unité');
+        const cInfo = findPrice('ciment', 5500, 'Ciment CPJ 42.5 (Sac 50kg)', 'sac 50kg');
+        const fInfo = findPrice('fer', 3200, 'Fer à béton HA 8 (Barre 12m)', 'barre 12m');
+        const sInfo = findPrice('sable', 12000, 'Sable fin de rivière', 'm³');
+        const gInfo = findPrice('gravier', 22000, 'Gravier concassé', 'm³');
+
+        const qtyBlocks = Math.ceil(surface * (isPlein ? settings.parpaings_15_plein_per_m2 : settings.parpaings_15_creux_per_m2) * margin);
+        const qtyCement = Math.ceil(surface * settings.cement_bags_per_m2 * margin);
+        const qtyIron = Math.ceil(surface * settings.iron_bars_per_m2 * margin);
+        const qtySand = Math.max(1, Math.ceil(surface * settings.sand_m3_per_m2 * margin));
+        const qtyGravel = Math.max(1, Math.ceil(surface * settings.gravel_m3_per_m2 * margin));
+
+        calculatedItems = [
+            { ...pInfo, qty: qtyBlocks, total: qtyBlocks * pInfo.price },
+            { ...cInfo, qty: qtyCement, total: qtyCement * cInfo.price },
+            { ...fInfo, qty: qtyIron, total: qtyIron * fInfo.price },
+            { ...sInfo, qty: qtySand, total: qtySand * sInfo.price },
+            { ...gInfo, qty: qtyGravel, total: qtyGravel * gInfo.price }
+        ];
+
+        const grandTotal = calculatedItems.reduce((s, i) => s + i.total, 0);
+
+        document.getElementById('surfaceDisplay').textContent = surface.toFixed(1);
+        document.getElementById('lossDisplay').textContent = settings.loss_margin_percent;
+        document.getElementById('resultBody').innerHTML = calculatedItems.map(i => `
+            <tr>
+                <td>${i.name}</td>
+                <td><b>${i.qty}</b> ${i.unit}</td>
+                <td>${formatFCFA(i.total)}</td>
+            </tr>
+        `).join('');
+        document.getElementById('grandTotal').textContent = formatFCFA(grandTotal);
+
+        const waLines = calculatedItems.map(i => `- ${i.qty} ${i.unit} : ${i.name} (${formatFCFA(i.total)})`).join('\n');
+        const waMsg = `Bonjour BUILDREAM SARL, voici mon estimation mur (${L}m x ${H}m = ${surface.toFixed(1)} m²) :\n${waLines}\n*Total estimé : ${formatFCFA(grandTotal)}*`;
+        document.getElementById('waQuoteBtn').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`;
+
+        document.getElementById('resultCard').style.display = 'block';
+    }
+
+    function addAllToCart() {
+        let cart = JSON.parse(localStorage.getItem('buildream_cart') || '[]');
+        calculatedItems.forEach(item => {
+            if (!item.id) return;
+            const existing = cart.find(c => c.id === item.id);
+            if (existing) existing.qty += item.qty;
+            else cart.push({ id: item.id, name: item.name, price_fcfa: item.price, unit: item.unit, qty: item.qty });
+        });
+        localStorage.setItem('buildream_cart', JSON.stringify(cart));
+        window.location.href = 'boutique.html';
+    }
+
+    loadData();
+</script>
+</body>
+</html>

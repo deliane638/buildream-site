@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion Admin | BUILDREAM SARL</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --navy: #041A4A; --orange: #E57200; --bg: #F4F6F9; }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--navy); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+        .card { background: #fff; width: 100%; max-width: 400px; padding: 28px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        h1 { color: var(--navy); font-size: 1.4rem; margin: 0 0 6px; text-align: center; }
+        p.sub { color: #666; font-size: 0.9rem; text-align: center; margin-bottom: 24px; }
+        label { display: block; font-weight: 600; color: var(--navy); margin-bottom: 6px; font-size: 0.9rem; }
+        input { width: 100%; padding: 14px; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 1rem; margin-bottom: 16px; }
+        input:focus { outline: none; border-color: var(--orange); }
+        button { width: 100%; padding: 15px; background: var(--orange); color: #fff; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: 0.6; }
+        .error { background: #FEE2E2; color: #B91C1C; padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <img src="logo.png" alt="BUILDREAM SARL" style="width:90px; height:90px; display:block; margin:0 auto 12px; border-radius:50%;">
+        <h1>BUILDREAM SARL</h1>
+        <p class="sub">Espace Administration Mobile</p>
+        <div id="errorBox" class="error"></div>
+        <form id="loginForm">
+            <label for="email">Adresse Email Admin</label>
+            <input type="email" id="email" required placeholder="admin@buildreamsarl.com">
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" required placeholder="••••••••">
+            <button type="submit" id="btnSubmit">Se connecter</button>
+        </form>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        // Liste des UIDs administrateurs autorisés (en commençant par ton UID)
+        const AUTHORIZED_ADMIN_UIDS = [
+            '883e01b5-4e48-4878-906c-5832dba6c68b',
+            '8f940257-3ce3-4c67-a81e-7d95e54cdfb8',
+            '883e01b5-4e48-4878-906c-5832dba6c68b'
+        ];
+
+        function isAuthorizedAdmin(user) {
+            return user && AUTHORIZED_ADMIN_UIDS.includes(user.id);
+        }
+
+        supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+            if (session) {
+                if (isAuthorizedAdmin(session.user)) {
+                    window.location.href = 'admin.html';
+                } else {
+                    await supabaseClient.auth.signOut();
+                }
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmit');
+            const errBox = document.getElementById('errorBox');
+            errBox.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Vérification en cours...';
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+            if (error || !data.user) {
+                errBox.textContent = 'Email ou mot de passe incorrect.';
+                errBox.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Se connecter';
+                return;
+            }
+
+            if (!isAuthorizedAdmin(data.user)) {
+                await supabaseClient.auth.signOut();
+                errBox.textContent = 'Accès refusé : votre UID (' + data.user.id + ') n’est pas autorisé.';
+                errBox.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Se connecter';
+                return;
+            }
+
+            window.location.href = 'admin.html';
+        });
+    </script>
+</body>
+</html>

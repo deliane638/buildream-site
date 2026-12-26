@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUILDREAM SARL | BTP, Génie Civil, Maintenance Industrielle & Matériaux Cameroun</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="icon" type="image/png" href="logo.png">
+    <style>
+        :root { --navy: #041A4A; --orange: #E57200; --whatsapp: #25D366; --light-blue: #E6EBF5; --bg: #FFFFFF; }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; scroll-behavior: smooth; }
+        body { margin: 0; background: var(--bg); color: #1E293B; }
+
+        /* Navigation */
+        header { background: var(--navy); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-weight: 800; font-size: 1.2rem; color: #fff; text-decoration: none; }
+        .brand span { color: var(--orange); }
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-links a { color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600; padding: 6px 10px; border-radius: 6px; }
+        .btn-cta-nav { background: var(--orange); color: #fff !important; }
+
+        /* Hero Banner */
+        .hero { background: linear-gradient(135deg, #041A4A 0%, #0A2E7A 100%); color: #fff; padding: 48px 16px; text-align: center; }
+        .hero h1 { font-size: 1.8rem; margin: 0 0 12px; line-height: 1.25; }
+        .hero h1 span { color: var(--orange); }
+        .hero p { max-width: 650px; margin: 0 auto 24px; font-size: 1.05rem; opacity: 0.92; }
+        .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .btn { padding: 14px 22px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 1rem; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-orange { background: var(--orange); color: #fff; }
+        .btn-white { background: #fff; color: var(--navy); }
+
+        /* Sections */
+        section { padding: 40px 16px; max-width: 1100px; margin: auto; }
+        .section-title { text-align: center; color: var(--navy); font-size: 1.5rem; margin: 0 0 8px; }
+        .section-sub { text-align: center; color: #64748B; margin: 0 0 28px; font-size: 0.95rem; }
+
+        /* Domaines & Services */
+        .domains-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        .domain-card { background: var(--light-blue); border-radius: 12px; padding: 20px; border-top: 4px solid var(--orange); }
+        .domain-card h3 { color: var(--navy); margin: 0 0 10px; font-size: 1.15rem; }
+        .domain-card ul { margin: 0; padding-left: 18px; color: #334155; font-size: 0.92rem; line-height: 1.6; }
+
+        /* Bandeau Boutique Garoua */
+        .shop-banner { background: var(--navy); color: #fff; border-radius: 14px; padding: 28px 20px; text-align: center; margin: 20px auto; }
+        .shop-banner h2 { margin: 0 0 8px; color: #fff; }
+        .shop-banner p { margin: 0 0 18px; opacity: 0.9; }
+
+        /* Zones d'intervention (10 régions) */
+        .regions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+        .region-pill { background: #F1F5F9; border: 1.5px solid #CBD5E1; padding: 12px; border-radius: 8px; text-align: center; font-weight: 700; color: var(--navy); cursor: pointer; font-size: 0.9rem; }
+        .region-pill.highlight { border-color: var(--orange); background: #FFF7ED; }
+
+        /* Réalisations */
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        .project-card { border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; background: #fff; }
+        .project-card img { width: 100%; height: 180px; object-fit: cover; }
+
+        /* Formulaire Devis B2B */
+        .quote-box { background: var(--light-blue); padding: 24px; border-radius: 12px; max-width: 650px; margin: auto; }
+        label { display: block; font-weight: 700; color: var(--navy); margin: 12px 0 4px; font-size: 0.9rem; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 1rem; background: #fff; }
+
+        /* Footer & WhatsApp Flottant */
+        footer { background: var(--navy); color: #fff; padding: 32px 16px; text-align: center; font-size: 0.9rem; }
+        .wa-float { position: fixed; bottom: 20px; right: 20px; background: var(--whatsapp); color: #fff; width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); z-index: 200; }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="index.html" class="brand">BUILDREAM <span>SARL</span></a>
+    <div class="nav-links">
+        <a href="#services">Services</a>
+        <a href="boutique.html">Boutique</a>
+        <a href="#devis" class="btn-cta-nav">Devis B2B</a>
+    </div>
+</header>
+
+<div class="hero">
+    <h1>Construire aujourd'hui, <span>entretenir demain</span></h1>
+    <p>Votre partenaire de référence au Cameroun pour le BTP, le Génie Civil, la Maintenance Industrielle et la fourniture de matériaux de construction.</p>
+    <div class="hero-btns">
+        <a href="#devis" class="btn btn-orange">📋 Demander un devis B2B</a>
+        <a href="boutique.html" class="btn btn-white">🧱 Boutique Matériaux (Garoua)</a>
+    </div>
+</div>
+
+<!-- 5 DOMAINES & 15 SERVICES -->
+<section id="services">
+    <h2 class="section-title">Nos 5 Domaines d'Expertise</h2>
+    <p class="section-sub">Des solutions techniques complètes pour les entreprises, institutions et particuliers sur tout le territoire.</p>
+
+    <div class="domains-grid">
+        <div class="domain-card">
+            <h3>1. BTP & Génie Civil</h3>
+            <ul>
+                <li>Construction de bâtiments industriels et résidentiels</li>
+                <li>Génie civil, voiries et terrassement</li>
+                <li>Réhabilitation et rénovation d'ouvrages</li>
+            </ul>
+        </div>
+        <div class="domain-card">
+            <h3>2. Mécanique & Fabrication</h3>
+            <ul>
+                <li>Chaudronnerie et construction métallique</li>
+                <li>Usinage de pièces mécaniques sur mesure</li>
+                <li>Soudure industrielle haute précision</li>
+            </ul>
+        </div>
+        <div class="domain-card">
+            <h3>3. Maintenance Industrielle</h3>
+            <ul>
+                <li>Maintenance préventive et curative d'usines</li>
+                <li>Entretien d'équipements lourds et groupes électrogènes</li>
+                <li>Diagnostic technique et remise à niveau</li>
+            </ul>
+        </div>
+        <div class="domain-card">
+            <h3>4. Hydraulique & Tuyauterie</h3>
+            <ul>
+                <li>Hydraulique et tuyauterie industrielle</li>
+                <li>Installation de réseaux d'adduction et pompage</li>
+                <li>Maintenance des circuits hydrauliques</li>
+            </ul>
+        </div>
+        <div class="domain-card">
+            <h3>5. Équipements & Import-Export</h3>
+            <ul>
+                <li>Fourniture d'équipements industriels et EPI</li>
+                <li>Import-export de pièces techniques</li>
+                <li><b>Commerce général & Matériaux de construction</b> (<a href="boutique.html" style="color:var(--orange); font-weight:700;">Accéder à la boutique →</a>)</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="shop-banner">
+        <h2>Besoin de ciment, parpaings ou fer à béton à Garoua ?</h2>
+        <p>Commandez vos matériaux en ligne en 2 clics ou estimez votre mur avec notre calculateur gratuit.</p>
+        <div class="hero-btns">
+            <a href="boutique.html" class="btn btn-orange">🛒 Voir les prix & commander</a>
+            <a href="calculateur.html" class="btn btn-white">🧮 Calculateur de devis mur</a>
+        </div>
+    </div>
+</section>
+
+<!-- RÉALISATIONS -->
+<section id="realisations" style="background:#F8FAFC; max-width:100%;">
+    <div style="max-width:1100px; margin:auto;">
+        <h2 class="section-title">Nos Réalisations</h2>
+        <p class="section-sub">Aperçu de nos chantiers et interventions techniques au Cameroun.</p>
+        <div class="projects-grid" id="projectsContainer">
+            <p style="text-align:center;">Chargement des réalisations...</p>
+        </div>
+    </div>
+</section>
+
+<!-- ZONES D'INTERVENTION (10 RÉGIONS) -->
+<section id="zones">
+    <h2 class="section-title">Nos Zones d'Intervention (10 Régions)</h2>
+    <p class="section-sub">Siège social à <b>Douala (Littoral)</b> • Dépôt matériaux à <b>Garoua (Nord)</b> • Intervention nationale.</p>
+    <div class="regions-grid">
+        <div class="region-pill highlight" onclick="selectRegionForQuote('Littoral')">📍 Littoral (Siège Douala)</div>
+        <div class="region-pill highlight" onclick="selectRegionForQuote('Nord')">📍 Nord (Agence Garoua)</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Centre')">Centre</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Extrême-Nord')">Extrême-Nord</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Adamaoua')">Adamaoua</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Ouest')">Ouest</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Sud-Ouest')">Sud-Ouest</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Nord-Ouest')">Nord-Ouest</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Sud')">Sud</div>
+        <div class="region-pill" onclick="selectRegionForQuote('Est')">Est</div>
+    </div>
+</section>
+
+<!-- FORMULAIRE DE DEVIS B2B -->
+<section id="devis">
+    <h2 class="section-title">Demander un Devis B2B</h2>
+    <p class="section-sub">Décrivez votre besoin technique, notre bureau d'études vous répond sous 24h.</p>
+
+    <div class="quote-box">
+        <form id="b2bQuoteForm">
+            <label>Nom complet *</label>
+            <input type="text" id="qName" required placeholder="Votre nom et prénom">
+
+            <label>Entreprise / Organisation (Optionnel)</label>
+            <input type="text" id="qCompany" placeholder="Nom de votre société">
+
+            <label>Numéro WhatsApp / Téléphone *</label>
+            <input type="tel" id="qWhatsapp" required placeholder="Ex: 690000000">
+
+            <label>Email (Optionnel)</label>
+            <input type="email" id="qEmail" placeholder="contact@entreprise.cm">
+
+            <label>Service concerné *</label>
+            <select id="qService" required>
+                <option value="BTP & Génie civil">BTP & Génie civil</option>
+                <option value="Mécanique & Fabrication">Mécanique & Fabrication</option>
+                <option value="Maintenance industrielle">Maintenance industrielle</option>
+                <option value="Hydraulique & Tuyauterie">Hydraulique & Tuyauterie</option>
+                <option value="Équipements & Import-Export">Équipements & Import-Export</option>
+                <option value="Commerce général / Gros œuvre">Commerce général / Gros œuvre</option>
+            </select>
+
+            <label>Région du chantier *</label>
+            <select id="qRegion" required>
+                <option value="Littoral">Littoral (Douala)</option>
+                <option value="Nord">Nord (Garoua)</option>
+                <option value="Centre">Centre (Yaoundé)</option>
+                <option value="Extrême-Nord">Extrême-Nord</option>
+                <option value="Adamaoua">Adamaoua</option>
+                <option value="Ouest">Ouest</option>
+                <option value="Sud-Ouest">Sud-Ouest</option>
+                <option value="Nord-Ouest">Nord-Ouest</option>
+                <option value="Sud">Sud</option>
+                <option value="Est">Est</option>
+            </select>
+
+            <label>Description du projet / besoin *</label>
+            <textarea id="qDesc" rows="4" required placeholder="Précisez la nature des travaux, les dimensions ou quantités..."></textarea>
+
+            <button type="submit" class="btn btn-orange" style="width:100%; margin-top:16px;" id="btnSendQuote">Envoyer ma demande de devis</button>
+        </form>
+    </div>
+</section>
+
+<footer>
+    <p><strong>BUILDREAM SARL</strong> — Construire aujourd'hui, entretenir demain</p>
+    <p>Siège Social : Douala, Cameroun • Dépôt Matériaux : Garoua, Cameroun</p>
+    <p><a href="auth.html" style="color:#94A3B8; text-decoration:none; font-size:0.8rem;">Accès Administration</a></p>
+</footer>
+
+<a href="https://wa.me/237690000000?text=Bonjour%20BUILDREAM%20SARL,%20je%20souhaite%20avoir%20un%20renseignement." class="wa-float" target="_blank" title="Contacter sur WhatsApp">💬</a>
+
+<script src="config.js"></script>
+<script>
+    function selectRegionForQuote(region) {
+        document.getElementById('qRegion').value = region;
+        document.getElementById('devis').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function loadProjects() {
+        const { data } = await supabaseClient.from('projects').select('*').order('created_at', { ascending: false }).limit(6);
+        const container = document.getElementById('projectsContainer');
+        if (!data || data.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#64748B;">Nos chantiers récents seront publiés très prochainement.</p>';
+            return;
+        }
+        container.innerHTML = data.map(p => {
+            const img = (p.images && p.images.length > 0) ? p.images[0] : '';
+            return `
+            <div class="project-card">
+                ${img ? `<img src="${img}" alt="${p.title}">` : ''}
+                <div style="padding:16px;">
+                    <span style="background:var(--light-blue); color:var(--navy); padding:4px 8px; border-radius:6px; font-size:0.78rem; font-weight:700;">${p.domain} • ${p.region}</span>
+                    <h3 style="margin:8px 0; color:var(--navy);">${p.title}</h3>
+                    <p style="margin:0; font-size:0.9rem; color:#475569;">${p.description || ''}</p>
+                </div>
+            </div>`;
+        }).join(''); 
+    }
+
+    document.getElementById('b2bQuoteForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSendQuote');
+        btn.disabled = true;
+        btn.textContent = 'Envoi en cours...';
+
+        const payload = {
+            full_name: document.getElementById('qName').value.trim(),
+            company: document.getElementById('qCompany').value.trim() || null,
+            whatsapp: document.getElementById('qWhatsapp').value.trim(),
+            email: document.getElementById('qEmail').value.trim() || null,
+            service_title: document.getElementById('qService').value,
+            region: document.getElementById('qRegion').value,
+            description: document.getElementById('qDesc').value.trim()
+        };
+
+        const { error } = await supabaseClient.from('quote_requests').insert([payload]);
+        if (error) {
+            alert('Erreur lors de l’envoi : ' + error.message);
+        } else {
+            alert('Votre demande de devis B2B a bien été transmise à BUILDREAM SARL !');
+            document.getElementById('b2bQuoteForm').reset();
+        }
+        btn.disabled = false;
+        btn.textContent = 'Envoyer ma demande de devis';
+    });
+
+    loadProjects();
+</script>
+</body>
+</html>
